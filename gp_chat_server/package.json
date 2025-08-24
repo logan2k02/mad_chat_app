@@ -1,0 +1,31 @@
+{
+  "author": "",
+  "description": "",
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "nodemon": "^3.1.10",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.8.3"
+  },
+  "keywords": [],
+  "license": "ISC",
+  "main": "dist/server.js",
+  "name": "gp_chat_server",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn --transpile-only -r tsconfig-paths/register src/server.ts",
+    "serve": "node src/server.ts"
+  },
+  "version": "1.0.0",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1",
+    "sqlite": "^5.1.1",
+    "sqlite-async": "^1.2.2",
+    "sqlite3": "^5.1.7",
+    "tsconfig-paths": "^4.2.0"
+  }
+}
