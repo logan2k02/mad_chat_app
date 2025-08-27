@@ -1,7 +1,6 @@
 class Chat {
   int id;
   String title;
-  int membersCount;
   DateTime createdAt;
   DateTime updatedAt;
   String createdBy;
@@ -9,7 +8,6 @@ class Chat {
   Chat({
     required this.id,
     required this.title,
-    required this.membersCount,
     required this.createdAt,
     required this.updatedAt,
     required this.createdBy,
@@ -19,7 +17,6 @@ class Chat {
     return Chat(
       id: json['id'] ?? 0,
       title: json['title'] ?? '',
-      membersCount: json['membersCount'] ?? 0,
       createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toString()),
       updatedAt: DateTime.parse(json['updatedAt'] ?? DateTime.now().toString()),
       createdBy: json['createdBy'] ?? '',

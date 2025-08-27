@@ -1,26 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:gp_chat_app/entities/chat_message.dart';
+import 'package:gp_chat_app/utils.dart';
 
 class ChatMessage extends StatelessWidget {
-  final String message;
-  final bool isMe;
-  final String timestamp;
+  final Message msg;
 
-  const ChatMessage({
-    super.key,
-    required this.message,
-    required this.isMe,
-    required this.timestamp,
-  });
+  const ChatMessage({super.key, required this.msg});
 
   @override
   Widget build(BuildContext context) {
     final Color bgColor =
-        isMe
+        msg.isMe
             ? Theme.of(context).colorScheme.primaryContainer
             : Theme.of(context).colorScheme.secondaryContainer;
 
     final Color textColor =
-        isMe
+        msg.isMe
             ? Theme.of(context).colorScheme.onPrimaryContainer
             : Theme.of(context).colorScheme.onSecondaryContainer;
 
@@ -28,7 +23,7 @@ class ChatMessage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 16.0),
       child: Row(
         mainAxisAlignment:
-            isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+            msg.isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
         children: [
           Flexible(
             child: Container(
@@ -42,12 +37,12 @@ class ChatMessage extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    message,
+                    msg.message,
                     style: TextStyle(color: textColor, fontSize: 16),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    timestamp,
+                    Utils.getTime(msg.createdAt.toLocal()),
                     style: TextStyle(fontSize: 11, color: textColor),
                   ),
                 ],

@@ -54,6 +54,7 @@ const PORT = process.env.PORT || 3000;
           }
           await joinChatSession(db, sessionId, socket.id);
           const session = await getChatSessionById(db, sessionId);
+          socket.join(sessionId.toString());
           socket.emit("newChatSessionResult", session);
         } catch (error) {
           const message =
@@ -65,11 +66,7 @@ const PORT = process.env.PORT || 3000;
       socket.on("getChatSessions", async () => {
         try {
           const chatSessions = await getChatSessionsOfUser(db, socket.id);
-          await new Promise((resolve) =>
-            setTimeout(() => {
-              socket.emit("getChatSessionsResult", chatSessions);
-            }, 3000)
-          ); // Simulate delay
+          socket.emit("getChatSessionsResult", chatSessions); // Simulate delay
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "Unknown error";
@@ -77,16 +74,15 @@ const PORT = process.env.PORT || 3000;
         }
       });
 
-      socket.on("joinChatSession", async (chatSessionId) => {
+      socket.on("joinChatSession", async (chatSessionId: number) => {
         try {
           const session = await getChatSessionById(db, chatSessionId);
           if (!session) {
             throw new Error("Chat session not found");
           }
           await joinChatSession(db, chatSessionId, socket.id);
-          socket.join(chatSessionId);
+          socket.join(chatSessionId.toString());
           socket.emit("joinChatSessionResult", session);
-          socket.broadcast.to(chatSessionId).emit("userJoined", socket.id);
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "Unknown error";
@@ -94,15 +90,19 @@ const PORT = process.env.PORT || 3000;
         }
       });
 
-      socket.on("leaveChatSession", async (chatSessionId) => {
+      socket.on("leaveChatSession", async (chatSessionId: number) => {
         try {
           const session = await getChatSessionById(db, chatSessionId);
           if (!session) {
             throw new Error("Chat session not found");
           }
+          if (session.createdBy === socket.id) {
+            socket.broadcast
+              .to(chatSessionId.toString())
+              .emit("chatDeleted", chatSessionId);
+          }
           await leaveChatSession(db, chatSessionId, socket.id);
-          socket.leave(chatSessionId);
-          socket.broadcast.to(chatSessionId).emit("userLeft", socket.id);
+          socket.leave(chatSessionId.toString());
           socket.emit("leaveChatSessionResult", session);
         } catch (error) {
           const message =
@@ -110,6 +110,18 @@ const PORT = process.env.PORT || 3000;
           socket.emit("leaveChatSessionError", message);
         }
       });
+
+      socket.on(
+        "chatMessage",
+        (data: { chatSessionId: number; message: string }) => {
+          const { chatSessionId, message } = data;
+
+          socket.broadcast.to(chatSessionId.toString()).emit("chatMessage", {
+            user: socket.id,
+            message,
+          });
+        }
+      );
 
       socket.on("disconnect", async () => {
         const createdChatSessions = await getChatSessionsByOwner(db, socket.id);

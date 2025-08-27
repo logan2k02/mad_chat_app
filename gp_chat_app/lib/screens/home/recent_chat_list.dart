@@ -1,24 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gp_chat_app/chat_store.dart';
 import 'package:gp_chat_app/entities/chat.dart';
 import 'package:gp_chat_app/socket.dart';
+import 'package:gp_chat_app/utils.dart';
 import 'package:provider/provider.dart';
-
-String getTime(DateTime dateTime) {
-  return "${dateTime.hour > 12
-      ? dateTime.hour - 12
-      : dateTime.hour == 0
-      ? 12
-      : dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')} ${dateTime.hour >= 12 ? 'PM' : 'AM'}";
-}
 
 buildChatListItem(BuildContext context, Chat chat) {
   return ListTile(
     title: Text(chat.title),
-    subtitle: Text(
-      "${chat.membersCount > 0 ? chat.membersCount : "No"} member${chat.membersCount != 1 ? 's' : ''}",
-    ),
-    trailing: Text(getTime(chat.updatedAt.toLocal())), // Display date only
+    trailing: Text(
+      Utils.getTime(chat.updatedAt.toLocal()),
+    ), // Display date only
     leading: CircleAvatar(
       child: Text(chat.title[0].toUpperCase()), // Display first letter
     ),
@@ -26,7 +19,7 @@ buildChatListItem(BuildContext context, Chat chat) {
 
     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     onTap: () {
-      context.push('/chat/${chat.id}');
+      context.push('/chat/${chat.id}', extra: chat.title);
     },
   );
 }
@@ -42,6 +35,7 @@ class _RecentChatListState extends State<RecentChatList> {
   List<Chat> chatList = [];
   bool isLoading = true;
   late SocketService socketService;
+  late ChatStore chatStore;
 
   void _fetchRecentChats() {
     socketService.emit("getChatSessions", {});
@@ -51,6 +45,7 @@ class _RecentChatListState extends State<RecentChatList> {
   void initState() {
     super.initState();
     socketService = Provider.of<SocketService>(context, listen: false);
+    chatStore = Provider.of<ChatStore>(context, listen: false);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       socketService.on("getChatSessionsResult", (chats) {
@@ -80,48 +75,10 @@ class _RecentChatListState extends State<RecentChatList> {
         setState(() {
           chatList.removeWhere((chat) => chat.id == chatId);
         });
+
+        chatStore.clearChat(chatId);
       });
 
-      socketService.on("userJoined", (chatId) {
-        if (!mounted) return;
-
-        setState(() {
-          chatList =
-              chatList.map((c) {
-                if (c.id == chatId) {
-                  return Chat(
-                    id: c.id,
-                    title: c.title,
-                    membersCount: c.membersCount + 1,
-                    createdAt: c.createdAt,
-                    updatedAt: c.updatedAt,
-                    createdBy: c.createdBy,
-                  );
-                }
-                return c;
-              }).toList();
-        });
-      });
-
-      socketService.on("userLeft", (chatId) {
-        if (!mounted) return;
-        setState(() {
-          chatList =
-              chatList.map((c) {
-                if (c.id == chatId) {
-                  return Chat(
-                    id: c.id,
-                    title: c.title,
-                    membersCount: c.membersCount > 0 ? c.membersCount - 1 : 0,
-                    createdAt: c.createdAt,
-                    updatedAt: c.updatedAt,
-                    createdBy: c.createdBy,
-                  );
-                }
-                return c;
-              }).toList();
-        });
-      });
       _fetchRecentChats();
     });
   }

@@ -10,7 +10,7 @@ class SocketService extends ChangeNotifier {
   String? get lastError => _lastError;
 
   void initSocket() {
-    _socket = IO.io('http://192.168.21.4:5000', <String, dynamic>{
+    _socket = IO.io('http://192.168.207.4:5000', <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': false,
     });

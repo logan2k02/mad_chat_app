@@ -1,33 +1,106 @@
 import 'package:flutter/material.dart';
+import 'package:gp_chat_app/chat_store.dart';
 import 'package:gp_chat_app/common/screen.dart';
+import 'package:gp_chat_app/entities/chat_message.dart';
 import 'package:gp_chat_app/screens/chat/chat_message.dart';
+import 'package:gp_chat_app/socket.dart';
+import 'package:provider/provider.dart';
 
 class ChatScreen extends StatefulWidget {
   final int chatId;
-  const ChatScreen({super.key, required this.chatId});
+  final String title;
+  const ChatScreen({super.key, required this.chatId, required this.title});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  final msgFieldController = TextEditingController();
+  final scrollController = ScrollController();
+  late SocketService socketService;
+  late ChatStore chatStore;
+
+  List<Message> messages = [];
+
+  void scrollToBottom() {
+    scrollController.animateTo(
+      scrollController.position.maxScrollExtent + 100,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    socketService = Provider.of<SocketService>(context, listen: false);
+    chatStore = Provider.of<ChatStore>(context, listen: false);
+
+    var currentMessages = chatStore.getMessages(widget.chatId);
+    messages = currentMessages;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) scrollToBottom();
+
+      socketService.on("chatMessage", (data) {
+        if (!mounted) return;
+
+        var msg = Message.fromJson(data);
+        setState(() {
+          messages.add(msg);
+        });
+
+        scrollToBottom();
+      });
+
+      socketService.on("chatDeleted", (chatId) {
+        if (!mounted) return;
+        chatStore.clearChat(chatId);
+        Navigator.of(context).pop();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    msgFieldController.dispose();
+    socketService.off("chatMessage");
+    socketService.off("chatDeleted");
+    super.dispose();
+  }
+
+  void _sendMessage() {
+    var msgText = msgFieldController.text.trim();
+    if (msgText.isEmpty) return;
+
+    socketService.emit('chatMessage', {
+      'chatSessionId': widget.chatId,
+      'message': msgText,
+    });
+
+    var msg = Message(message: msgText, createdAt: DateTime.now(), isMe: true);
+
+    setState(() {
+      messages.add(msg);
+    });
+    msgFieldController.clear();
+    scrollToBottom();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppScreen(
-      title: 'Chat ${widget.chatId}',
+      title: widget.title,
       child: Column(
         children: [
           Expanded(
             child: ListView.builder(
+              controller: scrollController,
               padding: const EdgeInsets.all(8.0),
-              itemCount: 40, // Replace with actual message count
+              itemCount: messages.length,
               itemBuilder: (context, index) {
-                // Replace with actual message widget
-                return ChatMessage(
-                  message: 'Hello!' * (index + 1),
-                  isMe: index % 2 == 0,
-                  timestamp: '10:00 AM',
-                );
+                return ChatMessage(msg: messages[index]);
               },
             ),
           ),
@@ -35,6 +108,7 @@ class _ChatScreenState extends State<ChatScreen> {
             children: [
               Expanded(
                 child: TextField(
+                  controller: msgFieldController,
                   decoration: InputDecoration(
                     hintText: 'Type a message...',
                     border: InputBorder.none,
@@ -59,9 +133,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   fixedSize: const Size(54, 54),
                 ),
-                onPressed: () {
-                  // Add send message logic here
-                },
+                onPressed: _sendMessage,
               ),
             ],
           ),

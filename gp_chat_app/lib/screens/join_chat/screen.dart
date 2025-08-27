@@ -33,7 +33,7 @@ class _JoinChatScreenState extends State<JoinChatScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        context.push('/chat/${session['id']}', extra: session);
+        context.push('/chat/${session['id']}', extra: session['title']);
         setState(() {
           isProcessing = false;
         });

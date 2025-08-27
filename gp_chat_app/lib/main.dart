@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gp_chat_app/chat_store.dart';
 import 'package:gp_chat_app/router.dart';
 import 'package:gp_chat_app/socket.dart';
 import 'package:gp_chat_app/theme.dart';
@@ -6,12 +7,17 @@ import 'package:provider/provider.dart';
 
 void main() {
   runApp(
-    ChangeNotifierProvider(
-      create: (_) {
-        final socketService = SocketService();
-        socketService.initSocket();
-        return socketService;
-      },
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<SocketService>(
+          create: (_) {
+            final socketService = SocketService();
+            socketService.initSocket();
+            return socketService;
+          },
+        ),
+        ChangeNotifierProvider<ChatStore>(create: (_) => ChatStore()),
+      ],
       child: MainApp(),
     ),
   );

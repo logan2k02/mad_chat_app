@@ -27,7 +27,8 @@ final router = GoRouter(
         if (id == null) {
           throw Exception('Invalid Chat ID: $chatId');
         }
-        return ChatScreen(chatId: id);
+        final String title = state.extra as String? ?? 'Chat $id';
+        return ChatScreen(chatId: id, title: title);
       },
     ),
     GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
